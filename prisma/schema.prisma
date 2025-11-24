@@ -1,0 +1,323 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+//
+// USERS TABLE
+//
+model User {
+  id       Int     @id @default(autoincrement())
+  name     String
+  email    String  @unique
+  password String
+  phone    String?
+  isActive Boolean @default(true) @map("is_active")
+
+  // Relations
+  roles     UserRole[]
+  reviews   Review[]
+  wishlists Wishlist[]
+  purchases Purchase[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+//
+// ROLES TABLE
+//
+model Role {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique
+  description String?
+
+  // Relations
+  users          UserRole[]
+  RolePermission RolePermission[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("roles")
+}
+
+//
+// USER ROLES PIVOT
+//
+model UserRole {
+  id Int @id @default(autoincrement())
+
+  userId Int @map("user_id")
+  roleId Int @map("role_id")
+
+  user User @relation(fields: [userId], references: [id])
+  role Role @relation(fields: [roleId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, roleId])
+  @@map("user_roles")
+}
+
+//
+// PERMISSION TABLE
+//
+model Permission {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique
+  description String?
+
+  RolePermission RolePermission[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("permissions")
+}
+
+//
+// ROLE PERMISSIONS
+//
+model RolePermission {
+  id           Int @id @default(autoincrement())
+  roleId       Int @map("role_id")
+  permissionId Int @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+//
+// CATEGORY
+//
+model Category {
+  id       Int    @id @default(autoincrement())
+  name     String
+  slug     String @unique
+  parentId Int?   @map("parent_id")
+
+  parent    Category?  @relation("CategoryToParent", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryToParent")
+  templates Template[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("categories")
+}
+
+//
+// TAG
+//
+model Tag {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  Templates TemplateTag[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("tags")
+}
+
+//
+// TEMPLATE
+//
+model Template {
+  id                Int            @id @default(autoincrement())
+  title             String
+  slug              String         @unique
+  shortDescription  String?        @map("short_description")
+  longDescription   String?        @map("long_description")
+  price             Decimal        @default(0.00)
+  currency          String         @default("USD")
+  status            TemplateStatus @default(DRAFT)
+  primaryCategoryId Int?           @map("primary_category_id")
+  ratingAvg         Float?         @map("rating_avg")
+  salesCount        Int            @default(0) @map("sales_count")
+
+  // Relations
+  category  Category?         @relation(fields: [primaryCategoryId], references: [id])
+  versions  TemplateVersion[]
+  tags      TemplateTag[]
+  reviews   Review[]
+  files     File[]
+  purchases Purchase[]
+  wishlists Wishlist[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("templates")
+}
+
+enum TemplateStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  SUSPENDED
+}
+
+//
+// TEMPLATE VERSION
+//
+model TemplateVersion {
+  id         Int     @id @default(autoincrement())
+  templateId Int     @map("template_id")
+  versionTag String  @map("version_tag")
+  changelog  String?
+  demoUrl    String? @map("demo_url")
+
+  fileId Int?  @map("file_id")
+  file   File? @relation("VersionFile", fields: [fileId], references: [id])
+
+  template Template @relation(fields: [templateId], references: [id])
+
+  purchases Purchase[]
+
+  publishedAt DateTime? @map("published_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@map("template_versions")
+}
+
+//
+// FILE
+//
+model File {
+  id          Int     @id @default(autoincrement())
+  templateId  Int?    @map("template_id")
+  storagePath String  @map("storage_path")
+  filename    String
+  fileSize    Int?    @map("file_size")
+  mimeType    String? @map("mime_type")
+  checksum    String?
+  uploadedBy  Int?    @map("uploaded_by")
+
+  template Template? @relation(fields: [templateId], references: [id])
+
+  // Added required relation
+  versionFiles TemplateVersion[] @relation("VersionFile")
+
+  uploadedAt DateTime @default(now()) @map("uploaded_at")
+
+  @@map("files")
+}
+
+//
+// TEMPLATE TAG PIVOT
+//
+model TemplateTag {
+  id         Int @id @default(autoincrement())
+  templateId Int @map("template_id")
+  tagId      Int @map("tag_id")
+
+  template Template @relation(fields: [templateId], references: [id])
+  tag      Tag      @relation(fields: [tagId], references: [id])
+
+  @@unique([templateId, tagId])
+  @@map("template_tags")
+}
+
+//
+// REVIEW
+//
+model Review {
+  id         Int          @id @default(autoincrement())
+  templateId Int          @map("template_id")
+  buyerId    Int          @map("buyer_id")
+  rating     Int
+  comment    String?
+  status     ReviewStatus @default(PUBLISHED)
+
+  template Template @relation(fields: [templateId], references: [id])
+  buyer    User     @relation(fields: [buyerId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("reviews")
+}
+
+enum ReviewStatus {
+  PUBLISHED
+  FLAGGED
+  REMOVED
+}
+
+//
+// WISHLIST
+//
+model Wishlist {
+  id         Int @id @default(autoincrement())
+  userId     Int @map("user_id")
+  templateId Int @map("template_id")
+
+  user     User     @relation(fields: [userId], references: [id])
+  template Template @relation(fields: [templateId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, templateId])
+  @@map("wishlist")
+}
+
+//
+// PURCHASE
+//
+model Purchase {
+  id                Int  @id @default(autoincrement())
+  buyerId           Int  @map("buyer_id")
+  templateId        Int  @map("template_id")
+  templateVersionId Int? @map("template_version_id")
+
+  amount     Decimal
+  currency   String         @default("USD")
+  status     PurchaseStatus @default(COMPLETED)
+  licenseKey String?        @map("license_key")
+
+  paymentId Int @map("payment_id")
+
+  buyer    User             @relation(fields: [buyerId], references: [id])
+  template Template         @relation(fields: [templateId], references: [id])
+  version  TemplateVersion? @relation(fields: [templateVersionId], references: [id])
+  payment  Payment          @relation(fields: [paymentId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("purchases")
+}
+
+enum PurchaseStatus {
+  COMPLETED
+  REFUNDED
+  CANCELLED
+}
+
+//
+// PAYMENT
+//
+model Payment {
+  id               Int     @id @default(autoincrement())
+  provider         String
+  providerChargeId String  @map("provider_charge_id")
+  amount           Decimal
+  currency         String  @default("USD")
+  status           String
+  metadata         Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  purchases Purchase[]
+
+  @@map("payments")
+}

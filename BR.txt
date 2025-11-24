@@ -1,0 +1,49 @@
+**TASK: Next.js Template Marketplace Customer Website Boilerplate**
+
+**GOAL:** Generate a complete, modern boilerplate for a Next.js (App Router) customer website for a digital template marketplace. The focus is on a high-quality UI/UX and full feature scaffolding.
+
+**TECHNOLOGIES:**
+1.  **Frontend Framework:** Next.js 14 (App Router) with TypeScript.
+2.  **Styling:** Tailwind CSS (configured in `globals.css` and `tailwind.config.js`).
+3.  **State Management:** Redux Toolkit (RTK) for global state. Use **RTK Query** for all API data fetching and caching (e.g., templates, cart).
+4.  **Backend Integration:** Must rely on an external **Node.js REST API** (simulated with `process.env.NEXT_PUBLIC_API_BASE_URL`).
+5.  **Authentication:** Auth is handled by the external Node.js API using **JWTs stored in HTTP-Only Cookies** (simulated with fetch/axios calls and Redux state updates).
+
+**REQUIRED STRUCTURE & CORE FILES (Must be included):**
+
+1.  **Project Structure:** Show the final file/folder tree in the response.
+2.  **`package.json`:** Include all necessary dependencies (`next`, `react`, `tailwindcss`, `typescript`, `@reduxjs/toolkit`, `react-redux`, `next-auth` if needed, `axios` or similar).
+3.  **Redux Setup (`lib/redux`):**
+    * **`store.ts`:** Full store configuration.
+    * **`provider.tsx`:** Client Component wrapper to provide the Redux store in the `layout.tsx`.
+    * **`authSlice.ts`:** Slice for `user: User | null` and `isAuthenticated: boolean`. Include `login`, `logout`, and `setUser` reducers.
+    * **`templateApi.ts` (RTK Query):** Define a base RTK Query API service. Include an endpoint for `getTemplates: (filters: object) => ...`.
+    * **`cartSlice.ts`:** Slice for `items: CartItem[]`. Include `addItem`, `removeItem`, and `clearCart` reducers.
+4.  **Tailwind CSS Setup:** Standard `tailwind.config.js` and `globals.css`.
+
+**REQUIRED UI PAGES & COMPONENTS (Generate the JSX/TSX with Tailwind):**
+
+1.  **`app/layout.tsx`:** The root layout file. Must include the **Redux Provider** and a **responsive Navbar** component (see below).
+2.  **`components/Navbar.tsx`:** A clean, responsive header. Must contain:
+    * Logo/Site Name (TemplateMarket).
+    * **Auth State Display:** Show "Sign In / Sign Up" if not authenticated, or a "Welcome, [Username] / Logout" dropdown if authenticated.
+    * **Cart Icon** with the total item count from the Redux store.
+3.  **`app/page.tsx` (Landing Page):**
+    * A **Hero Section** with a large, engaging headline and a call-to-action button linking to the template list. Use a modern, dark/indigo color palette.
+4.  **`app/templates/page.tsx` (Template List Page):**
+    * A left-hand **Filter Sidebar** (e.g., Category, Price Range).
+    * The main content area must display a grid of **`TemplateCard`** components.
+    * Fetch templates using the **RTK Query hook** from `templateApi.ts`.
+5.  **`components/TemplateCard.tsx`:** A visually appealing card component using Tailwind CSS, showing ****, Title, Price, and a "View Details" button.
+6.  **`app/templates/[slug]/page.tsx` (Template Details/Preview Page):**
+    * Displays a large template preview section (use placeholder image/iframe).
+    * Key details (Description, Features).
+    * **"Add to Cart"** button that dispatches a Redux action.
+7.  **`app/(auth)/login/page.tsx`:** A simple, center-aligned **Login Form** component using Tailwind CSS. Use Redux dispatch to handle the login attempt via the external API.
+
+**CONSTRAINTS:**
+* Use TypeScript (`.tsx`, `.ts`).
+* Ensure the Redux integration is compatible with the Next.js App Router pattern (using client providers).
+* Use placeholders for API calls (e.g., `fetch('/api/auth/login', ...)`).
+
+**START WITH THE FILE STRUCTURE AND THEN PROVIDE THE CODE FOR THE MOST COMPLEX FILES (Navbar, Redux Provider, templateApi.ts, and TemplateCard).**
